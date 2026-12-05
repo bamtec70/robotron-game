@@ -729,7 +729,7 @@ function startWave(fresh) {
 }
 function respawn() {
   lives--;
-  if (lives <= 0) { mode = "gameover"; modeT = 0; ev("gameOver", {}); return; }
+  if (lives <= 0) { mode = "gameover"; modeT = 0; sfx.reset(); snd("clear"); ev("gameOver", {}); return; }
   savCnt = 0;
   if (enfs.length) {
     let a = Math.floor(enfs.length / 4); if (a === 0 && sphs.length === 0) a = 1;
@@ -927,7 +927,7 @@ const ATTRACT = [
   { id: "demo", d: 1500 }
 ];
 let attIdx = 0, attT = 0, attLoops = 0, attSeen = {};
-function enterAttract() { mode = "attract"; demo = false; demoGod = false; attIdx = 0; attT = 0; hookMove = null; hookFire = null; }
+function enterAttract() { sfx.reset(); mode = "attract"; demo = false; demoGod = false; attIdx = 0; attT = 0; hookMove = null; hookFire = null; }
 function stepAttract() {
   const pg = ATTRACT[attIdx];
   if (attT === 0) { attSeen[pg.id] = (attSeen[pg.id] || 0) + 1; ev("attract", { page: pg.id, idx: attIdx }); if (pg.id === "demo" && !demo) setupDemo(); }

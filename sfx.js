@@ -80,7 +80,9 @@ const T = {
   shellBounce: [0xC8, [1, 4, 0x14], [1, 1, 0x13]], shellKill: [0xD0, [1, 3, 0x01], [1, 4, 0x15], [1, 4, 0x13]],
   quarkKill: [0xD0, [1, 4, 0x15], [1, 8, 0x11]], tankDrop: [0xD0, [1, 8, 0x19]]
 };
-const MAXLEN = { 0x04: 1.6, 0x0E: 1.2, 0x11: 1.0, 0x12: 0.8, 0x14: 1.1, 0x17: 1.4, 0x18: 1.6, 0x1A: 1.6, 0x1E: 1.8, 0x0D: 1.8 };
+const MAXLEN = {};
+/* commands the board keeps playing until the next command arrives (the game ends some tables with 13 to stop them) */
+const LOOP = { 0x04: 1, 0x0E: 1, 0x14: 1, 0x18: 1, 0x1A: 1, 0x1E: 1 };
 function SFX() {
   this.ac = null; this.out = null; this.voice = null; this.pri = 0; this.seq = null; this.step = 0; this.rep = 0; this.tmr = 0;
   this.log = []; this.enabled = true; this.bufs = {};
@@ -101,6 +103,7 @@ SFX.prototype.board = function (code) {
   this.cut(); if (code === 0x13 || !this.ac || !this.enabled || this.ac.state !== "running") return;
   const b = this.buffer(code); if (!b) return;
   const s = this.ac.createBufferSource(), g = this.ac.createGain(); s.buffer = b; g.gain.value = 1.6;
+  if (LOOP[code]) s.loop = true;
   s.connect(g); g.connect(this.out); s.start(); this.voice = { s, g, code };
   s.onended = () => { if (this.voice && this.voice.s === s) this.voice = null; };
 };
@@ -123,6 +126,6 @@ SFX.prototype.tick = function () {   /* once per game frame, like the arcade sou
   const e = this.seq[this.step]; this.tmr = e[1]; this.board(e[2]);
 };
 SFX.prototype.reset = function () { this.pri = 0; this.seq = null; this.tmr = 0; this.cut(); };
-SFX.TABLES = T; SFX.render = render; SFX.decode = decode; SFX.codes = Object.keys(DESIGN);
+SFX.LOOP = LOOP; SFX.TABLES = T; SFX.render = render; SFX.decode = decode; SFX.codes = Object.keys(DESIGN);
 window.RTSFX = SFX;
 })();
