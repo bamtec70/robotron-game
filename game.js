@@ -1113,7 +1113,8 @@ window.__rt = {
   placePlayer(x, y) { if (P) { P.x = x; P.y = y; } },
   killAllButHulks() { for (const L of [grunts, brains, sphs, enfs, quarks, tanks]) for (const e of L) e.alive = false; prune(); },
   step(n) { for (let i = 0; i < (n || 1); i++) step(); draw(); present(); },
-  fitNow() { fit(); }, layout: () => lastLayout
+  fitNow() { fit(); }, layout: () => lastLayout, frameData: () => off.toDataURL("image/png"),
+  forceAttractPage(i) { enterAttract(); attIdx = i; attT = 0; }
 };
 let frozenTest = false;
 const _stepPlay = stepPlay;
