@@ -230,7 +230,7 @@ function fit() {
   const land = vw > vh; document.body.classList.toggle("touch", touch); document.body.classList.toggle("land", land && touch);
   const top = document.getElementById("topbar"); const th = top ? top.offsetHeight : 0;
   let availW = Math.min(vw - 16, 900), availH = vh - th - 24;
-  if (touch && land) { availW = vw - 2 * Math.min(170, vw * 0.22) - 8; availH = vh - th - 8; }
+  if (touch && land) { availW = vw - 2 * Math.min(170, vw * 0.22) - 8; availH = vh - th - 20; }
   else if (touch) { availH = vh - th - Math.min(230, vh * 0.32) - 16; availW = vw - 8; }
   let s = Math.min(availW / W, availH / H); if (s > 1) s = touch ? s : Math.floor(s * 2) / 2 || s;
   s = Math.max(0.5, s);
