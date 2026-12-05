@@ -39,22 +39,24 @@ const PSTSHP = ["star", "snowflake", "square", "triangle", "vbar", "diamond", "s
 const LASCOL = [0x99, 0x00, 0x99, 0x66, 0x99, 0x99, 0x99, 0x11, 0xAA, 0x99];
 
 /* ---------- sprite builder ---------- */
-const sprCache = new Map();
+const sprCache = new WeakMap();
 function mk(rows, xcol, flip) {
-  const key = rows.join("|") + "/" + (xcol || "") + (flip ? "f" : "");
-  let s = sprCache.get(key); if (s) return s;
+  let m = sprCache.get(rows); if (!m) { m = new Map(); sprCache.set(rows, m); }
+  const key = (xcol || "") + (flip ? "f" : ""); let s = m.get(key); if (s) return s;
   const h = rows.length, w = rows[0].length;
   const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const g = c.getContext("2d"); const m = new Uint8Array(w * h);
+  const g = c.getContext("2d"); const mask = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const ch = rows[y][flip ? w - 1 - x : x]; if (ch === "." || ch === undefined) continue;
-    g.fillStyle = ch === "X" ? (xcol || "#fff") : (xcol && xcol.length > 7 ? xcol.slice(7) : COL[ch] || "#fff");
-    g.fillRect(x, y, 1, 1); m[y * w + x] = 1;
+    g.fillStyle = ch === "X" ? (xcol || "#fff") : (COL[ch] || "#fff");
+    g.fillRect(x, y, 1, 1); mask[y * w + x] = 1;
   }
-  s = { c, w, h, m, rows, flip: !!flip }; sprCache.set(key, s); return s;
+  s = { c, w, h, m: mask, rows, flip: !!flip }; m.set(key, s); return s;
 }
+const monoRows = new WeakMap();
 function mono(rows, color, flip) {                       // whole sprite in one color (progs, flashing, materialize)
-  return mk(rows.map(r => r.replace(/[^.]/g, "X")), color, flip);
+  let r = monoRows.get(rows); if (!r) { r = rows.map(x => x.replace(/[^.]/g, "X")); monoRows.set(rows, r); }
+  return mk(r, color, flip);
 }
 
 /* ---------- text ---------- */
@@ -493,7 +495,7 @@ function updHulks() {
 }
 function humanDies(m, by) {
   m.alive = false; fx.push({ t: "skull", x: sx(m.x), y: sy(m.y) + 2, life: 90 });
-  snd("humanDie"); ev("humanDie", { by, type: m.type }); stats.humanDeaths = (stats.humanDeaths || 0) + 1;
+  snd("humanDie"); ev("humanDie", { by, who: m.type }); stats.humanDeaths = (stats.humanDeaths || 0) + 1;
 }
 function updHumans() {
   for (const m of humans) {
@@ -925,21 +927,24 @@ const ATTRACT = [
   { id: "demo", d: 1500 }
 ];
 let attIdx = 0, attT = 0, attLoops = 0, attSeen = {};
-function enterAttract() { mode = "attract"; demo = false; attIdx = 0; attT = 0; hookMove = null; hookFire = null; }
+function enterAttract() { mode = "attract"; demo = false; demoGod = false; attIdx = 0; attT = 0; hookMove = null; hookFire = null; }
 function stepAttract() {
   const pg = ATTRACT[attIdx];
-  if (attT === 0) { attSeen[pg.id] = (attSeen[pg.id] || 0) + 1; ev("attract", { page: pg.id, idx: attIdx });
-    if (pg.id === "demo") { demo = true; demoGod = true; wave = 1; score = 0; lives = 3; cnt = Object.assign({ tank: 0 }, waveCounts(1), waveParams(1, 3)); startCnt = Object.assign({}, cnt); setupWave(false); dmode = "materialize"; dT = 0; }
-  }
+  if (attT === 0) { attSeen[pg.id] = (attSeen[pg.id] || 0) + 1; ev("attract", { page: pg.id, idx: attIdx }); if (pg.id === "demo" && !demo) setupDemo(); }
   attT++;
   if (pg.id === "demo") {
     if (dmode === "materialize") { if (++dT > 96) dmode = "play"; }
     else { const sv = mode; mode = "play"; stepPlay(); mode = sv; if (killables() === 0) { attT = pg.d; } }
   }
   if (attT >= pg.d) {
-    if (pg.id === "demo") { demo = false; demoGod = false; hookMove = null; hookFire = null; }
+    if (pg.id === "demo") { demo = false; demoGod = false; hookMove = null; hookFire = null; score = 0; }
     attT = 0; attIdx = (attIdx + 1) % ATTRACT.length; if (attIdx === 0) { attLoops++; ev("attractLoop", {}); }
+    if (ATTRACT[attIdx].id === "demo") setupDemo();
   }
+}
+function setupDemo() {
+  demo = true; demoGod = true; wave = 1; score = 0; lives = 3;
+  cnt = Object.assign({ tank: 0 }, waveCounts(1), waveParams(1, 3)); startCnt = Object.assign({}, cnt); setupWave(false); dmode = "materialize"; dT = 0;
 }
 let dmode = "play", dT = 0;
 function checkerBorder() {
@@ -957,6 +962,7 @@ function drawAttract() {
   const pg = ATTRACT[attIdx];
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   if (pg.id === "demo") {
+    if (!P) setupDemo();
     const sv = mode; mode = dmode === "materialize" ? "materialize" : "play"; const smt = modeT; modeT = dT; drawPlay(); mode = sv; modeT = smt;
     ctx.fillStyle = "#000"; ctx.fillRect(100, 0, 100, 14); ctext("DEMO PLAY", 4, cyc(4)); ctext("PRESS START", 220, "#ffffff"); return;
   }
@@ -1064,16 +1070,18 @@ function present() {
 }
 
 /* ---------- loop ---------- */
+let reported = 0;
+function report(e) { if (reported++ < 3) console.error(e); }
 let acc = 0, last = performance.now(), speed = 1, paused = false, rafFrames = 0, fpsT0 = performance.now(), fps = 0, renders = 0;
 function loop(now) {
   const dt = Math.min(100, now - last); last = now;
   if (!paused) {
     acc += dt * speed; const stepMs = 1000 / HZ; let n = 0;
     const maxN = speed > 1 ? Math.ceil(speed * 6) : 5;
-    while (acc >= stepMs && n < maxN) { step(); acc -= stepMs; n++; }
+    while (acc >= stepMs && n < maxN) { try { step(); } catch (e) { report(e); } acc -= stepMs; n++; }
     if (n >= maxN) acc = 0;
   }
-  draw(); present(); renders++;
+  try { draw(); present(); } catch (e) { report(e); } renders++;
   rafFrames++; if (now - fpsT0 >= 1000) { fps = rafFrames * 1000 / (now - fpsT0); rafFrames = 0; fpsT0 = now; }
   requestAnimationFrame(loop);
 }
