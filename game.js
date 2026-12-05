@@ -85,8 +85,8 @@ function audio() {
   }
   if (AC.state !== "running") { try { AC.resume().catch(() => {}); } catch (_) {} }
 }
-let sndEvents = [];
-function snd(name) { if (demo) return; if (sfx.play(name)) { sndEvents.push({ name, f: frame, wave }); if (sndEvents.length > 3000) sndEvents.splice(0, 1000); } }
+let sndEvents = [], sndCount = {};
+function snd(name) { if (demo) return; if (sfx.play(name)) { sndCount[name] = (sndCount[name] || 0) + 1; sndEvents.push({ name, f: frame, wave }); if (sndEvents.length > 3000) sndEvents.splice(0, 1000); } }
 
 /* ---------- high scores (initials survive reload) ---------- */
 const HS_KEY = "rt_scores_v1";
@@ -1094,7 +1094,7 @@ window.__rt = {
         missile: missiles.length, sph: sphs.length, enf: enfs.length, spark: sparks.length, quark: quarks.length, tank: tanks.length, shell: shells.length, laser: lasers.length },
       params: cnt ? Object.assign({}, cnt) : null, attIdx, attPage: ATTRACT[attIdx].id, attLoops, canvas: { w: view.width, h: view.height, cssW: view.clientWidth, cssH: view.clientHeight } };
   },
-  events: () => events, sounds: () => sndEvents, board: () => sfx.log, stats: () => stats, table: () => table, attSeen: () => attSeen,
+  events: () => events, sounds: () => sndEvents, soundCounts: () => sndCount, board: () => sfx.log, stats: () => stats, table: () => table, attSeen: () => attSeen,
   waveTable: (w) => ({ counts: waveCounts(w), params: waveParams(w, 3), index: waveIndex(w) }),
   setAutoplay(v) { autoplay = !!v; if (!v) { hookMove = null; hookFire = null; } },
   setInvincible(v) { invincible = !!v; }, setSpeed(v) { speed = Math.max(0.1, +v || 1); }, setPaused(v) { paused = !!v; },
