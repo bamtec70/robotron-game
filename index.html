@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#000000" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="description" content="Robotron: 2084 browser remake of the 1982 twin-stick arcade classic. Hand-drawn sprites and synthesized sound, no ROM data." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 8 8%27%3E%3Crect width=%278%27 height=%278%27 fill=%27000%27/%3E%3Cpath d=%27M3 0h2v2H3zM2 2h4v3H2zM1 3h1v2H1zM6 3h1v2H6zM2 5h1v3H2zM5 5h1v3H5z%27 fill=%27%23ff5100%27/%3E%3C/svg%3E" />
+<meta property="og:image" content="https://bamtec70.github.io/robotron-game/preview.png" />
+<title>ROBOTRON: 2084 - Arcade Remake</title>
+<link rel="stylesheet" href="style.css?v=1" />
+</head>
+<body>
+<div id="game-wrapper">
+  <div id="topbar">
+    <a id="back-link" href="https://wethepeoplepress.com/games/">&larr; WTP ARCADE</a>
+    <button type="button" id="startBtn" class="mini-btn start">START</button>
+    <button type="button" id="soundBtn" class="mini-btn" aria-label="Sound">SOUND: ON</button>
+  </div>
+  <canvas id="game" width="292" height="240" aria-label="Robotron 2084 game"></canvas>
+  <div id="help">WASD - MOVE &middot; ARROWS - FIRE (8 WAYS) &middot; SPACE / ENTER - START &middot; GAMEPAD OK &middot; ARCADE REMAKE</div>
+  <div id="stickMove" class="stick" data-dir="0,0" aria-label="Move stick"><span class="lbl">MOVE</span><div class="knob"></div></div>
+  <div id="stickFire" class="stick fire" data-dir="0,0" aria-label="Fire stick"><span class="lbl">FIRE</span><div class="knob"></div></div>
+</div>
+<script src="art.js?v=1"></script>
+<script src="sfx.js?v=1"></script>
+<script src="game.js?v=1"></script>
+<script>(function(){var t;function f(){clearTimeout(t);t=setTimeout(function(){document.documentElement.style.height=window.innerHeight+"px";window.dispatchEvent(new Event("resize"));},60);}window.addEventListener("orientationchange",function(){f();setTimeout(f,350);setTimeout(f,800);});if(window.visualViewport)visualViewport.addEventListener("resize",f);if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener("change",f);})();</script>
+</body>
+</html>
